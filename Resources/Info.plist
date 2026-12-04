@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- CFBundleName is the label macOS shows in System Settings > Privacy & Security >
+	     Speech Recognition. Keep it identical to the binary name so the toggle is
+	     recognisable. -->
+	<key>CFBundleName</key>
+	<string>apple-voicememos-mcp</string>
+	<key>CFBundleIdentifier</key>
+	<string>codes.eneko.apple-voicememos-mcp</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+
+	<!-- voicememos_transcribe runs SpeechAnalyzer/SpeechTranscriber, which has no
+	     server-backed path at all, so no audio leaves the machine — but the permission is
+	     the same one SFSpeechRecognizer gates, and without this key macOS denies it with no
+	     prompt. Key name verified against the tccd binary on macOS 26.5. -->
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Lets Claude transcribe your voice recordings on this Mac. Recognition runs only on this Mac, so the audio is never sent to Apple.</string>
+</dict>
+</plist>

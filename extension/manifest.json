@@ -1,0 +1,108 @@
+{
+  "manifest_version": "0.3",
+  "name": "apple-voicememos-mcp",
+  "display_name": "Voice Memos",
+  "version": "1.0.0",
+  "description": "List and transcribe Voice Memos recordings on this Mac, on device",
+  "long_description": "A local MCP server written in Swift for Voice Memos. Requires macOS 26 (Tahoe) or later.\n\nVoice Memos has no framework and is not scriptable, so recordings are reached as files and transcribed with Apple's on-device SpeechAnalyzer framework.\n\nTranscription never leaves this Mac — there is no server-backed recognition path at all. There is also no search over spoken words, so transcribe by id rather than sweeping the library. Each transcript is returned through a window (character_offset, max_characters), and a call that reaches its time limit returns the transcripts finished so far.\n\nA long listing is paged with limit and offset, and from_date and to_date bound it; every result says in its first lines what it left out and the argument that returns the rest.\n\nThe grant for transcription appears under System Settings → Privacy & Security → Speech Recognition.\n\nNothing here deletes or modifies a recording.\n\nNot affiliated with or endorsed by Apple Inc.",
+  "author": {
+    "name": "eneko-codes",
+    "url": "https://github.com/eneko-codes"
+  },
+  "homepage": "https://github.com/eneko-codes/apple-voicememos-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eneko-codes/apple-voicememos-mcp"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": [
+    "voice memos",
+    "transcription",
+    "speech",
+    "audio",
+    "macos"
+  ],
+  "user_config": {
+    "library_path": {
+      "type": "directory",
+      "title": "Recording library folder",
+      "description": "An ordinary folder of audio files to read instead of the real Voice Memos library. Leave empty to read the Voice Memos container instead, which needs Full Disk Access.",
+      "required": false
+    },
+    "export_root": {
+      "type": "directory",
+      "title": "Folder Claude may export recordings into",
+      "description": "The only folder voicememos_export may write a copy into. Leave empty to refuse every export.",
+      "required": false
+    },
+    "locale": {
+      "type": "string",
+      "title": "Recognition locale",
+      "description": "e.g. es-ES. Leave empty to use this Mac's current locale.",
+      "required": false
+    },
+    "list_limit": {
+      "type": "number",
+      "title": "Recordings per page",
+      "description": "Default number of recordings voicememos_list returns in one page, from 1 to 100. A larger value is lowered to 100.",
+      "default": 50,
+      "required": false
+    },
+    "max_transcribe": {
+      "type": "number",
+      "title": "Transcriptions per call",
+      "description": "Ceiling on how many recordings voicememos_transcribe may process in one call, from 1 to 25. A locale's on-device model downloads on first use, which takes real time. Each transcript is returned through a window, so a high ceiling cannot return a longer answer.",
+      "default": 5,
+      "required": false
+    }
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/apple-voicememos-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/apple-voicememos-mcp",
+      "args": [
+        "--library",
+        "${user_config.library_path}",
+        "--export-root",
+        "${user_config.export_root}",
+        "--locale",
+        "${user_config.locale}",
+        "--list-limit",
+        "${user_config.list_limit}",
+        "--max-transcribe",
+        "${user_config.max_transcribe}"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "voicememos_status",
+      "description": "Reports which recording library this server can reach, whether speech recognition is granted, whether the on-device model for the recognition locale is installed, and where exports and cached transcripts go. Reads no audio."
+    },
+    {
+      "name": "voicememos_list",
+      "description": "Lists recordings, newest first, one page at a time (limit, offset), bounded by from_date and to_date. Each line has id, name, date, duration and folder; the first lines say what the page leaves out and how to get it."
+    },
+    {
+      "name": "voicememos_get",
+      "description": "Returns everything stored about 1 to 10 recordings: name, file name, full path, folder, creation and modification dates, duration, size and file type. No audio and no transcript — voicememos_transcribe reads the words."
+    },
+    {
+      "name": "voicememos_transcribe",
+      "description": "Transcribes recordings to text on this Mac with Apple's SpeechAnalyzer. Each transcript is returned through a window (character_offset, max_characters); a call that reaches its time limit returns the transcripts finished so far. Needs the Speech Recognition permission, which the other tools do not."
+    },
+    {
+      "name": "voicememos_export",
+      "description": "Copies a recording's audio file into the configured export folder. The original is never moved, renamed or touched."
+    }
+  ],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin"
+    ]
+  }
+}
