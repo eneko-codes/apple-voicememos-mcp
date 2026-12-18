@@ -27,13 +27,12 @@ The server runs inside the App Sandbox with exactly these entitlements, in `Reso
 - Read-write: `~/Downloads`, for the copies.
 - Read-write: `~/Library/Logs/codes.eneko.mcp/`, for the log.
 
-The sandbox is a second lock, not a permission. The recordings belong to another app's container, and macOS refuses it without asking. To allow it:
+The sandbox is a second lock, not a permission. The recordings belong to another app's container, and macOS keeps it closed by its own policy: an entry for it under Privacy & Security → Files & Folders is recorded but not honoured, and macOS 27.3 refuses it with "Service Policy". The only switch that opens it is Full Disk Access:
 
-1. Open System Settings → Privacy & Security → Files & Folders.
-2. Add `apple-voicememos-mcp` with the + button.
-3. Inside its entry, + → add `~/Library/Group Containers/group.com.apple.VoiceMemos.shared`.
+1. Open System Settings → Privacy & Security → Full Disk Access.
+2. Add `apple-voicememos-mcp` with the + button and turn it on.
 
-It takes effect at once. Before macOS 27.3 only Full Disk Access exists, and Claude Desktop must be restarted afterwards. `voicememos_status` never reads a recording; the refusal of any other tool carries these steps.
+The App Sandbox still limits the server to the folders above. Without Full Disk Access every tool but `voicememos_status` is refused, and the refusal carries these steps.
 
 Copies are written to `~/Downloads`, whose usage text is `NSDownloadsFolderUsageDescription`.
 
