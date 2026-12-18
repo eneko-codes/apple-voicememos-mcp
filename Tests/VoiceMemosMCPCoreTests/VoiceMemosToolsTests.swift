@@ -200,8 +200,8 @@ struct VoiceMemosToolsTests {
         #expect(result.output.failure == "ToolError.libraryUnreachable")
         #expect(result.output.objects.isEmpty)
         #expect(result.text.contains(ToolError.grantSteps))
-        #expect(ToolError.grantSteps.contains("~/Library/Group Containers/group.com.apple.VoiceMemos.shared"))
-        #expect(ToolError.grantSteps.contains("refuses this folder without asking"))
+        #expect(ToolError.grantSteps.contains("Full Disk Access"))
+        #expect(ToolError.grantSteps.contains("not honoured"))
         #expect(!ToolError.grantSteps.lowercased().contains("choose allow"))
         #expect(!result.text.contains("Recording library folder"))
     }

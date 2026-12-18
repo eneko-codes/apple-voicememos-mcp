@@ -157,11 +157,13 @@ public enum ToolError: Error, Equatable {
     }
 
     static let grantSteps = """
-          macOS refuses this folder without asking. To allow it:
-          1. Open System Settings → Privacy & Security → Files & Folders.
-          2. Add "apple-voicememos-mcp" with the + button.
-          3. Inside its entry, + → add this folder: ~/\(SystemRecordingStore.groupContainer)
-          It takes effect at once. Before macOS 27.3 only Full Disk Access exists, and Claude Desktop must be restarted.
+          macOS keeps this folder closed by its own policy for Voice Memos' data. An entry for it \
+        under Privacy & Security → Files & Folders is recorded but not honoured: macOS 27.3 refuses \
+        it with "Service Policy". The only switch that opens it is Full Disk Access:
+          1. Open System Settings → Privacy & Security → Full Disk Access.
+          2. Add "apple-voicememos-mcp" with the + button and turn it on.
+          The App Sandbox still limits this server to the recordings folder, ~/Downloads and its \
+        log, whatever Full Disk Access allows. It takes effect at once.
         """
 
     static func libraryMessage(_ location: LibraryLocation) -> String {

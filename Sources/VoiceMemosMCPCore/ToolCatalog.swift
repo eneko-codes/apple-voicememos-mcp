@@ -78,7 +78,7 @@ public enum ToolCatalog {
             tried, or refused by macOS); the folder copies go to; the default and the largest \
             page size of voicememos_list; the most ids a call takes; the seconds a call may \
             take; this server's own path; and, when access is missing or not yet tried, the \
-            steps to give it (adding the server under Privacy & Security, Files & Folders).
+            steps to give it (Full Disk Access, the only switch macOS honours for this folder).
             """,
         inputSchema: object(properties: [:]),
         annotations: readOnly,
