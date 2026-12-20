@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "apple-voicememos-mcp",
   "display_name": "Voice Memos",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "List Voice Memos recordings on this Mac and copy them into Downloads",
   "long_description": "A local MCP server written in Swift for Voice Memos. Requires macOS 27 or later.\n\nVoice Memos has no framework, no scripting dictionary and no Shortcuts action that returns audio, so this server reads the recordings as files in the app's private library folder. That layout is not a public interface and may change with any macOS release. macOS refuses the folder without asking: the server is added by hand under System Settings → Privacy & Security → Files & Folders. voicememos_status and the refusal say how.\n\nvoicememos_export copies recordings into ~/Downloads under their own file names, adding a number when a name is taken; nothing is ever overwritten. This server does not transcribe: pass the path of a copy to the Speech server.\n\nA long listing is paged with limit and offset, and from_date and to_date bound it; every result says in its first lines what it left out and the argument that returns the rest.\n\nEvery call is logged in ~/Library/Logs/codes.eneko.mcp/ with the titles and identifiers of the recordings it touched, never with their contents.\n\nNothing here deletes or modifies a recording.\n\nNot affiliated with or endorsed by Apple Inc.",
   "author": {
