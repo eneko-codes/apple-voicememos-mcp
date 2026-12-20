@@ -85,7 +85,8 @@ struct VoiceMemosToolsTests {
         var configuration = Configuration()
         configuration.listLimit = 7
         let list = try #require(ToolCatalog.all(configuration).first { $0.name == "voicememos_list" })
-        #expect(list.description?.contains("A page holds 7 recordings") == true)
+        let limit = list.inputSchema.objectValue?["properties"]?.objectValue?["limit"]?.objectValue
+        #expect(limit?["default"]?.intValue == 7)
     }
 
     @Test("Status reports the library and the folder copies go to, and never opens the library")

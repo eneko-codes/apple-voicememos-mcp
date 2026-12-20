@@ -46,19 +46,19 @@
   "tools": [
     {
       "name": "voicememos_status",
-      "description": "Reports whether the Voice Memos library, the app's private storage, exists, the folder copies go to, the limits of a call, and how to give access. Opens no recording."
+      "description": "Reports whether the Voice Memos library can be read and where exported copies go."
     },
     {
       "name": "voicememos_list",
-      "description": "Lists recordings, newest first, one page at a time (limit, offset), bounded by from_date and to_date. Each line has id, name, date, duration and folder; the first lines say what the page leaves out and how to get it."
+      "description": "Lists Voice Memos recordings by creation date, file name and folder."
     },
     {
       "name": "voicememos_get",
-      "description": "Returns everything stored about 1 to 10 recordings: name, file name, full path, folder, creation and modification dates, duration, size and file type. No audio."
+      "description": "Reads the stored details of recordings: name, path, dates, duration, size and type."
     },
     {
       "name": "voicememos_export",
-      "description": "Copies the audio of 1 to 10 recordings into ~/Downloads under their own file names, adding a number when a name is taken. Nothing is overwritten and the originals are never touched. Pass a copy's path to the Speech server to transcribe it."
+      "description": "Copies the audio files of recordings into Downloads and leaves the originals untouched."
     }
   ],
   "compatibility": {
