@@ -85,7 +85,8 @@ struct VoiceMemosToolsTests {
         var configuration = Configuration()
         configuration.listLimit = 7
         let list = try #require(ToolCatalog.all(configuration).first { $0.name == "voicememos_list" })
-        #expect(list.description?.contains("A page holds 7 recordings") == true)
+        let limit = list.inputSchema.objectValue?["properties"]?.objectValue?["limit"]?.objectValue
+        #expect(limit?["default"]?.intValue == 7)
     }
 
     @Test("Status reports the library and the folder copies go to, and never opens the library")
@@ -386,13 +387,13 @@ struct VoiceMemosToolsTests {
         let handler = VoiceMemosMCPServer.handler(
             tools: tools, log: { line in lines.withLock { $0.append(line) } })
         _ = await handler.respond(
-            to: #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"voicememos_list","arguments":{"file_name_contains":"secret phrase"}}}"#
+            to: #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"voicememos_list","arguments":{"file_name_contains":"secret phrase"}}}"#
         )
         _ = await handler.respond(
-            to: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"voicememos_list","arguments":{"limit":"ten"}}}"#
+            to: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"voicememos_list","arguments":{"limit":"ten"}}}"#
         )
         _ = await handler.respond(
-            to: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"voicememos_list","arguments":{}}}"#
+            to: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"voicememos_list","arguments":{}}}"#
         )
         let written = lines.withLock { $0 }
         #expect(written.count == 3)

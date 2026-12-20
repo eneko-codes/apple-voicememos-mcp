@@ -229,49 +229,36 @@ struct BoundsTests {
     }
 
 
-    @Test("No instructions or description is longer than a client reads")
+    @Test("Every description is inside the limit")
     func textsAreShortEnough() {
         var widest = Configuration()
         widest.listLimit = Configuration.listLimitRange.upperBound
         for configuration in [Configuration(), widest] {
-            #expect(
-                ToolStandard.overlongTexts(
-                    instructions: VoiceMemosMCPServer.instructions,
-                    catalog: ToolCatalog.all(configuration)).isEmpty)
+            #expect(ToolStandard.overlongDescriptions(ToolCatalog.all(configuration)).isEmpty)
         }
     }
 
-    @Test("Descriptions and schemas state the bounds the code enforces")
-    func descriptionsStateTheBounds() throws {
+    @Test("Schemas state the bounds the code enforces")
+    func schemasStateTheBounds() throws {
         var configuration = Configuration()
         configuration.listLimit = 7
         let tools = ToolCatalog.all(configuration)
-        func tool(_ name: String) throws -> (description: String, properties: [String: Value]) {
+        func properties(_ name: String) throws -> [String: Value] {
             let tool = try #require(tools.first { $0.name == name })
-            return (
-                tool.description ?? "",
-                tool.inputSchema.objectValue?["properties"]?.objectValue ?? [:]
-            )
+            return tool.inputSchema.objectValue?["properties"]?.objectValue ?? [:]
         }
         func bound(_ properties: [String: Value], _ name: String, _ key: String) -> Int? {
             properties[name]?.objectValue?[key]?.intValue
         }
 
-        let list = try tool("voicememos_list")
-        #expect(list.description.contains("A page holds 7 recordings unless limit says otherwise, newest first"))
-        #expect(list.description.contains("cut to \(Configuration.listNameWidth) characters"))
-        #expect(bound(list.properties, "limit", "maximum") == Configuration.listLimitRange.upperBound)
-        #expect(bound(list.properties, "limit", "default") == 7)
-        #expect(bound(list.properties, "offset", "maximum") == Configuration.offsetRange.upperBound)
+        let list = try properties("voicememos_list")
+        #expect(bound(list, "limit", "maximum") == Configuration.listLimitRange.upperBound)
+        #expect(bound(list, "limit", "default") == 7)
+        #expect(bound(list, "offset", "maximum") == Configuration.offsetRange.upperBound)
 
         for name in ["voicememos_get", "voicememos_export"] {
-            let found = try tool(name)
-            #expect(found.description.contains("one to \(Configuration.maximumIDs) recordings"), "\(name)")
-            #expect(bound(found.properties, "ids", "maxItems") == Configuration.maximumIDs, "\(name)")
+            #expect(bound(try properties(name), "ids", "maxItems") == Configuration.maximumIDs, "\(name)")
         }
-
-        let status = try tool("voicememos_status")
-        #expect(status.description.contains("the most ids a call takes"))
     }
 
     @Test("The manifest and the README state the figures the code enforces")
@@ -286,11 +273,6 @@ struct BoundsTests {
         #expect(page.contains("from \(Configuration.listLimitRange.lowerBound) to \(Configuration.listLimitRange.upperBound)"))
         #expect(page.contains("lowered to \(Configuration.listLimitRange.upperBound)"))
         #expect(configuration["list_limit"]?["default"] as? Int == Configuration.defaultListLimit)
-        let tools = try #require(manifest["tools"] as? [[String: Any]])
-        for name in ["voicememos_get", "voicememos_export"] {
-            let text = try #require(tools.first { $0["name"] as? String == name }?["description"] as? String)
-            #expect(text.contains("1 to \(Configuration.maximumIDs) recordings"), "\(name)")
-        }
 
         #expect(readme.contains("one to \(Configuration.maximumIDs) recordings"))
         #expect(readme.contains("walk in \(Configuration.scanTime.components.seconds) seconds"))

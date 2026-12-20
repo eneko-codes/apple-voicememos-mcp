@@ -5,14 +5,6 @@ public enum VoiceMemosMCPServer {
     public static let name = "apple-voicememos-mcp"
     public static let version = "1.0.0"
 
-    public static let instructions = """
-        Voice recordings of the Voice Memos app on this Mac: list them, read their records and \
-        export copies of their audio into ~/Downloads. The source is the app's private library \
-        folder, whose layout Apple does not document; macOS protects it, and a refusal says how \
-        to allow it. There is no transcription: pass the path of an exported copy to a speech \
-        server. Each tool's description and arguments hold the details.
-        """
-
     public static func run(
         store: (any RecordingStore)? = nil,
         configuration: Configuration = Configuration()
@@ -30,7 +22,7 @@ public enum VoiceMemosMCPServer {
         log: @escaping @Sendable (String) -> Void
     ) -> MCPHandler {
         MCPHandler(
-            name: name, version: version, instructions: instructions,
+            name: name, version: version,
             catalog: ToolCatalog.all(configuration), tools: tools, log: log)
     }
 }
