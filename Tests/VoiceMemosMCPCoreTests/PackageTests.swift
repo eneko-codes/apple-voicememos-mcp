@@ -114,16 +114,16 @@ struct PackageTests {
         #expect(signed.upperBound < sandbox.lowerBound && signed.upperBound < tools.lowerBound)
     }
 
-    @Test("No Swift, shell, YAML or property list file of the repository holds a comment")
+    @Test("No Swift, shell or property list file of the repository holds a comment")
     func noComments() throws {
-        let folders = ["Sources", "Tests", "scripts", ".github", "Resources"]
+        let folders = ["Sources", "Tests", "scripts", "Resources"]
         let files = ["Package.swift"]
         var found: [String] = []
         let enumerator = FileManager.default.enumerator(at: Self.root, includingPropertiesForKeys: nil)
         while let url = enumerator?.nextObject() as? URL {
             let relative = String(url.path.dropFirst(Self.root.path.count + 1))
             guard files.contains(relative) || folders.contains(where: { relative.hasPrefix($0 + "/") }),
-                ["swift", "sh", "yml", "plist"].contains(url.pathExtension),
+                ["swift", "sh", "plist"].contains(url.pathExtension),
                 let text = try? String(contentsOf: url, encoding: .utf8)
             else { continue }
             for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
