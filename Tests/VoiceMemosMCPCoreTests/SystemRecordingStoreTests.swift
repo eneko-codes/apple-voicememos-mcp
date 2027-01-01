@@ -11,7 +11,12 @@ private func withScratchHome(_ body: (URL, SystemRecordingStore) async throws ->
             ofItemAtPath: home.appendingPathComponent("Library").path)
         try? FileManager.default.removeItem(at: home)
     }
-    try await body(home, SystemRecordingStore(home: home))
+    try await body(home, SystemRecordingStore(
+            home: home, folders: ChosenFolders(paths: [chosenFolder(in: home).path], canWrite: true)))
+}
+
+private func chosenFolder(in home: URL) -> URL {
+    home.appendingPathComponent("Chosen", isDirectory: true)
 }
 
 private func libraryFolder(in home: URL) -> URL {
@@ -31,7 +36,7 @@ struct SystemRecordingStoreTests {
                     "/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings"))
             #expect(!location.exists)
             #expect(!location.isUsable)
-            #expect(store.exportFolder.path == home.appendingPathComponent("Downloads").path)
+            #expect(store.folders.destination?.path == chosenFolder(in: home).path)
         }
     }
 
@@ -211,20 +216,20 @@ struct SystemRecordingStoreLibraryTests {
         }
     }
 
-    @Test("Export copies into Downloads under the file's own name and leaves the source as it was")
+    @Test("Export copies into the chosen folder under the file's own name and leaves the source as it was")
     func exportCopies() async throws {
         try await withLibrary { home, store in
             let source = libraryFolder(in: home).appendingPathComponent("20260801 090000.m4a")
             let bytes = Data("invented audio bytes".utf8)
             try bytes.write(to: source)
             let before = try FileManager.default.attributesOfItem(atPath: source.path)
-            let downloads = home.appendingPathComponent("Downloads", isDirectory: true)
-            try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+            let chosen = chosenFolder(in: home)
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
             let recording = try #require(try await store.fetch(ids: ["20260801 090000.m4a"]).first)
 
-            let receipt = try await store.export(recording)
+            let receipt = try await store.export(recording, into: chosenFolder(in: home))
 
-            let expected = downloads.appendingPathComponent("20260801 090000.m4a")
+            let expected = chosen.appendingPathComponent("20260801 090000.m4a")
             #expect(receipt.destinationPath == expected.path)
             #expect(receipt.byteSize == bytes.count)
             #expect(try Data(contentsOf: expected) == bytes)
@@ -237,52 +242,52 @@ struct SystemRecordingStoreLibraryTests {
     @Test("Export never overwrites: a taken name gets a number before the extension")
     func exportNumbersTakenNames() async throws {
         try await withLibrary { home, store in
-            let downloads = home.appendingPathComponent("Downloads", isDirectory: true)
-            try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
-            let taken = downloads.appendingPathComponent("a-same.m4a")
+            let chosen = chosenFolder(in: home)
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+            let taken = chosen.appendingPathComponent("a-same.m4a")
             try Data("already here".utf8).write(to: taken)
             try Data("already here too".utf8).write(
-                to: downloads.appendingPathComponent("a-same 2.m4a"))
+                to: chosen.appendingPathComponent("a-same 2.m4a"))
             let recording = try #require(try await store.fetch(ids: ["a-same.m4a"]).first)
 
-            let receipt = try await store.export(recording)
-            #expect(receipt.destinationPath == downloads.appendingPathComponent("a-same 3.m4a").path)
+            let receipt = try await store.export(recording, into: chosenFolder(in: home))
+            #expect(receipt.destinationPath == chosen.appendingPathComponent("a-same 3.m4a").path)
             #expect(try String(contentsOf: taken, encoding: .utf8) == "already here")
 
-            let again = try await store.export(recording)
-            #expect(again.destinationPath == downloads.appendingPathComponent("a-same 4.m4a").path)
+            let again = try await store.export(recording, into: chosenFolder(in: home))
+            #expect(again.destinationPath == chosen.appendingPathComponent("a-same 4.m4a").path)
         }
     }
 
-    @Test("A recording in a sub-folder is copied directly into Downloads, and two with one name get numbers")
-    func exportFromSubfoldersLandsInDownloads() async throws {
+    @Test("A recording in a sub-folder is copied directly into the chosen folder, and two with one name get numbers")
+    func exportFromSubfoldersLandsInTheChosenFolder() async throws {
         try await withScratchHome { home, store in
             let library = libraryFolder(in: home)
             let day = Fixtures.date(2026, 8, 4, 8, 0)
             try Fixtures.emptyFiles(
                 [("Ideas/memo.m4a", day), ("Work/memo.m4a", day), ("memo.m4a", day)], under: library)
-            let downloads = home.appendingPathComponent("Downloads", isDirectory: true)
-            try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+            let chosen = chosenFolder(in: home)
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
             let found = try await store.fetch(ids: ["Ideas/memo.m4a", "Work/memo.m4a", "memo.m4a"])
             #expect(found.count == 3)
             var destinations: [String] = []
-            for recording in found { destinations.append(try await store.export(recording).destinationPath) }
+            for recording in found { destinations.append(try await store.export(recording, into: chosenFolder(in: home)).destinationPath) }
             #expect(
                 Set(destinations.map { URL(fileURLWithPath: $0).lastPathComponent })
                     == ["memo.m4a", "memo 2.m4a", "memo 3.m4a"])
             #expect(
                 Set(destinations.map { URL(fileURLWithPath: $0).deletingLastPathComponent().path })
-                    == [downloads.path])
-            #expect(try FileManager.default.contentsOfDirectory(atPath: downloads.path).count == 3)
+                    == [chosen.path])
+            #expect(try FileManager.default.contentsOfDirectory(atPath: chosen.path).count == 3)
         }
     }
 
-    @Test("An export into a Downloads folder that does not exist fails and creates nothing")
-    func exportWithoutDownloadsFails() async throws {
+    @Test("An export into a chosen folder that does not exist fails and creates nothing")
+    func exportIntoAnAbsentFolderFails() async throws {
         try await withLibrary { home, store in
             let recording = try #require(try await store.fetch(ids: ["a-same.m4a"]).first)
-            await #expect(throws: (any Error).self) { _ = try await store.export(recording) }
-            #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent("Downloads").path))
+            await #expect(throws: (any Error).self) { _ = try await store.export(recording, into: chosenFolder(in: home)) }
+            #expect(!FileManager.default.fileExists(atPath: chosenFolder(in: home).path))
         }
     }
 
@@ -299,67 +304,67 @@ struct SystemRecordingStoreLibraryTests {
         }
     }
 
-    private func scratchFiles(_ home: URL) throws -> (source: URL, downloads: URL) {
-        let downloads = home.appendingPathComponent("Downloads", isDirectory: true)
-        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+    private func scratchFiles(_ home: URL) throws -> (source: URL, chosen: URL) {
+        let chosen = chosenFolder(in: home)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
         let source = home.appendingPathComponent("memo.m4a")
         try Data("invented audio".utf8).write(to: source)
-        return (source, downloads)
+        return (source, chosen)
     }
 
     private func names(_ folder: URL) throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
     }
 
-    @Test("A copy that fails leaves a file already in Downloads under that name alone, and no private file")
+    @Test("A copy that fails leaves a file already in the folder under that name alone, and no private file")
     func failedExportKeepsTheExistingFile() async throws {
         try await withScratchHome { home, store in
-            let (source, downloads) = try scratchFiles(home)
-            let existing = downloads.appendingPathComponent("memo.m4a")
+            let (source, chosen) = try scratchFiles(home)
+            let existing = chosen.appendingPathComponent("memo.m4a")
             try Data("mine".utf8).write(to: existing)
             try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: source.path)
             defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: source.path) }
 
             #expect(throws: (any Error).self) {
-                _ = try store.copyToFreeName(source, in: downloads, expectedBytes: 14)
+                _ = try store.copyToFreeName(source, in: chosen, expectedBytes: 14)
             }
             #expect(try Data(contentsOf: existing) == Data("mine".utf8))
-            #expect(try names(downloads) == ["memo.m4a"])
+            #expect(try names(chosen) == ["memo.m4a"])
         }
     }
 
-    @Test("A copy that ends short is refused, and nothing is left in Downloads")
+    @Test("A copy that ends short is refused, and nothing is left in the folder")
     func shortCopyIsRefused() async throws {
         try await withScratchHome { home, store in
-            let (source, downloads) = try scratchFiles(home)
+            let (source, chosen) = try scratchFiles(home)
             #expect(throws: SystemRecordingStore.ExportError.incomplete(copied: 14, expected: 99)) {
-                _ = try store.copyToFreeName(source, in: downloads, expectedBytes: 99)
+                _ = try store.copyToFreeName(source, in: chosen, expectedBytes: 99)
             }
-            #expect(try names(downloads).isEmpty)
+            #expect(try names(chosen).isEmpty)
         }
     }
 
     @Test("A name taken between the copy and the move is never replaced, and the copy takes the next number")
     func nameTakenBetweenStagingAndMove() async throws {
         try await withScratchHome { home, store in
-            let (source, downloads) = try scratchFiles(home)
-            let intruder = downloads.appendingPathComponent("memo.m4a")
-            let destination = try store.copyToFreeName(source, in: downloads, expectedBytes: 14) {
+            let (source, chosen) = try scratchFiles(home)
+            let intruder = chosen.appendingPathComponent("memo.m4a")
+            let destination = try store.copyToFreeName(source, in: chosen, expectedBytes: 14) {
                 try? Data("intruder".utf8).write(to: intruder)
             }
             #expect(destination.lastPathComponent == "memo 2.m4a")
             #expect(try Data(contentsOf: intruder) == Data("intruder".utf8))
             #expect(try Data(contentsOf: destination) == Data("invented audio".utf8))
-            #expect(try names(downloads) == ["memo 2.m4a", "memo.m4a"])
+            #expect(try names(chosen) == ["memo 2.m4a", "memo.m4a"])
         }
     }
 
     @Test("After a successful copy no private file remains")
     func noPrivateFileAfterSuccess() async throws {
         try await withScratchHome { home, store in
-            let (source, downloads) = try scratchFiles(home)
-            _ = try store.copyToFreeName(source, in: downloads, expectedBytes: 14)
-            #expect(try names(downloads) == ["memo.m4a"])
+            let (source, chosen) = try scratchFiles(home)
+            _ = try store.copyToFreeName(source, in: chosen, expectedBytes: 14)
+            #expect(try names(chosen) == ["memo.m4a"])
         }
     }
 

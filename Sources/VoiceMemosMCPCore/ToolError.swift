@@ -8,7 +8,8 @@ public enum ToolError: Error, Equatable {
     case endBeforeStart
     case tooManyIDs(asked: Int, maximum: Int)
     case notFound(ids: [String])
-    case nothingExported(failed: [ExportFailure], missing: [String])
+    case nothingExported(failed: [ExportFailure], missing: [String], folder: String)
+    case noFolderChosen
     case storeFailure(String)
     case unknownTool(String)
     case unknownArguments([String], allowed: [String])
@@ -22,7 +23,7 @@ public enum ToolError: Error, Equatable {
         switch self {
         case .notFound(let ids):
             return ids.map(Self.touched(id:))
-        case .nothingExported(let failed, let missing):
+        case .nothingExported(let failed, let missing, _):
             return failed.map { TouchedObject(name: $0.name, identifier: $0.id) }
                 + missing.map(Self.touched(id:))
         default:
@@ -83,7 +84,7 @@ public enum ToolError: Error, Equatable {
             }
             return """
                 The call did not finish within \(seconds) seconds and was abandoned. Copies may \
-                still have been written, whole or in part, in ~/Downloads.
+                still have been written, whole or in part, in the folder chosen last, which voicememos_status names.
 
                 Look there before asking again, then ask for fewer ids: repeating the call \
                 does not overwrite a copy, it writes another with a number in its name.
@@ -124,17 +125,20 @@ public enum ToolError: Error, Equatable {
                 so list again rather than reusing one from an earlier conversation.
                 """
 
-        case .nothingExported(let failed, let missing):
+        case .nothingExported(let failed, let missing, let folder):
             var sections = ["No recording was copied."]
             if !failed.isEmpty { sections.append("Not copied:\n\(Self.listed(failed))") }
             if !missing.isEmpty { sections.append("Not found:\n\(Self.listed(missing))") }
             sections.append(
                 """
-                Copies go into ~/Downloads. If macOS refused that folder, allow \
-                "apple-voicememos-mcp" to use Downloads in System Settings → Privacy & Security → \
-                Files & Folders.
+                Copies go into '\(ToolStandard.echo(folder))', the folder chosen last. If macOS refused it, look at \
+                whether it is locked, and at System Settings → Privacy & Security → Files & Folders. \
+                \(ToolCatalog.prefix)\(ChosenFolders.toolSuffix) lets the person choose another.
                 """)
             return sections.joined(separator: "\n\n")
+
+        case .noFolderChosen:
+            return ChosenFolders.noneChosen(prefix: ToolCatalog.prefix)
 
         case .storeFailure(let detail):
             return "The recording library returned an error: \(detail.prefix(Self.detailWidth))"
@@ -162,7 +166,7 @@ public enum ToolError: Error, Equatable {
         it with "Service Policy". The only switch that opens it is Full Disk Access:
           1. Open System Settings → Privacy & Security → Full Disk Access.
           2. Add "apple-voicememos-mcp" with the + button and turn it on.
-          The App Sandbox still limits this server to the recordings folder, ~/Downloads and its \
+          The App Sandbox still limits this server to the recordings folder, the folders you choose and its \
         log, whatever Full Disk Access allows. It takes effect at once.
         """
 

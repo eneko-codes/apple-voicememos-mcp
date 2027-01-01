@@ -72,7 +72,7 @@ public struct VoiceMemosTools: ToolHandler {
         case ToolCatalog.statusName:
             return ToolResult(
                 text: format.status(
-                    store.library(), exportFolder: store.exportFolder.path,
+                    store.library(), folders: store.folders,
                     binaryPath: Self.binaryPath, configuration: configuration),
                 objects: [])
 
@@ -153,6 +153,7 @@ public struct VoiceMemosTools: ToolHandler {
 
     private func export(_ arguments: Arguments) async throws -> ToolResult {
         let ids = try arguments.uniqueIdentifiers("ids", count: Configuration.idsRange)
+        guard let folder = store.folders.destination else { throw ToolError.noFolderChosen }
         let (found, missing) = try await resolve(ids)
 
         var exported: [(recording: RecordingDetail, file: ExportedFile)] = []
@@ -160,7 +161,7 @@ public struct VoiceMemosTools: ToolHandler {
         for recording in found {
             try Task.checkCancellation()
             do {
-                exported.append((recording, try await store.export(recording)))
+                exported.append((recording, try await store.export(recording, into: folder)))
             } catch {
                 failures.append(
                     ExportFailure(
@@ -170,7 +171,7 @@ public struct VoiceMemosTools: ToolHandler {
             }
         }
         guard !exported.isEmpty else {
-            throw ToolError.nothingExported(failed: failures, missing: missing)
+            throw ToolError.nothingExported(failed: failures, missing: missing, folder: folder.path)
         }
         return ToolResult(
             text: format.exported(exported, failures: failures, missing: missing),

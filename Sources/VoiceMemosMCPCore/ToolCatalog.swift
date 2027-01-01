@@ -2,13 +2,18 @@ import Foundation
 
 public enum ToolCatalog {
 
+    static let prefix = "voicememos"
+
     public static let statusName = "voicememos_status"
     public static let listName = "voicememos_list"
     public static let getName = "voicememos_get"
     public static let exportName = "voicememos_export"
 
     public static func all(_ configuration: Configuration = Configuration()) -> [Tool] {
-        [status, list(configuration), get, export]
+        [
+            ChosenFolders.tool(prefix: prefix),
+            status, list(configuration), get, export,
+        ]
     }
 
     public static func argumentNames(of tool: Tool) -> [String] {
@@ -111,7 +116,7 @@ public enum ToolCatalog {
     static let export = Tool(
         name: exportName,
         title: "Export recordings' audio",
-        description: "Copies the audio files of recordings into Downloads and leaves the originals untouched.",
+        description: "Copies the audio files of recordings into the chosen folder and leaves the originals untouched.",
         inputSchema: object(
             properties: [
                 "ids": stringArray(idHelp, count: Configuration.idsRange)
