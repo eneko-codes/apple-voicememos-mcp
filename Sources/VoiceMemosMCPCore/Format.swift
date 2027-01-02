@@ -56,7 +56,7 @@ public struct Format: Sendable {
 
 
     public func status(
-        _ library: LibraryLocation, exportFolder: String, binaryPath: String,
+        _ library: LibraryLocation, folders: ChosenFolders, binaryPath: String,
         configuration: Configuration
     ) -> String {
         """
@@ -65,12 +65,14 @@ public struct Format: Sendable {
         \(Self.block([
             ("Recording library", library.path),
             ("Library access", library.accessLabel),
-            ("Export folder", exportFolder),
+            ("Export folder", folders.destination?.path ?? "none chosen yet"),
             ("Recordings per page", "\(configuration.listLimit) by default, at most \(Configuration.listLimitRange.upperBound)"),
             ("Ids per call", "at most \(Configuration.maximumIDs)"),
             ("Time limit per call", "\(Configuration.timeout.components.seconds) seconds"),
             ("Binary", binaryPath),
         ]))
+
+        \(folders.summary) Copies go into the folder chosen last. \(ToolCatalog.prefix)\(ChosenFolders.toolSuffix) lets the person choose one.
 
         \(statement(about: library))
         """

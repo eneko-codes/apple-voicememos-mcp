@@ -3,7 +3,7 @@ import Foundation
 public enum VoiceMemosMCPServer {
 
     public static let name = "apple-voicememos-mcp"
-    public static let version = "2.0.1"
+    public static let version = "3.0.0"
 
     public static func run(
         store: (any RecordingStore)? = nil,
@@ -23,6 +23,6 @@ public enum VoiceMemosMCPServer {
     ) -> MCPHandler {
         MCPHandler(
             name: name, version: version,
-            catalog: ToolCatalog.all(configuration), tools: tools, log: log)
+            catalog: ToolCatalog.all(configuration), tools: FolderChoosing(tools, server: name), log: log)
     }
 }

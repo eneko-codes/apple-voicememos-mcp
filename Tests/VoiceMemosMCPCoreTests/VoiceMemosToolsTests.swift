@@ -27,7 +27,7 @@ struct VoiceMemosToolsTests {
     func catalogueIsWellFormed() {
         let names = ToolCatalog.all().map(\.name)
         #expect(names.count == Set(names).count)
-        #expect(names.count == 4)
+        #expect(names.count == 5)
         for tool in ToolCatalog.all() {
             #expect(tool.description?.isEmpty == false, "\(tool.name) has no description")
             #expect(tool.title?.isEmpty == false, "\(tool.name) has no title")
@@ -38,6 +38,7 @@ struct VoiceMemosToolsTests {
     func effectsAreDeclared() {
         let kinds = [
             "voicememos_status": ("library", ToolEffect.read),
+            "voicememos_choose_folder": ("folder access", .update),
             "voicememos_list": ("recording", .read),
             "voicememos_get": ("recording", .read),
             "voicememos_export": ("recording copy", .create),
@@ -49,13 +50,13 @@ struct VoiceMemosToolsTests {
         }
     }
 
-    @Test("Annotations say only the export writes, and it never destroys or overwrites")
+    @Test("Annotations say only the export and the folder choice change anything, and neither destroys or overwrites")
     func annotationsAreHonest() {
         let reads = ["voicememos_status", "voicememos_list", "voicememos_get"]
         for tool in ToolCatalog.all() {
             #expect(tool.annotations.readOnlyHint == reads.contains(tool.name), "\(tool.name)")
             #expect(tool.annotations.destructiveHint == false, "\(tool.name)")
-            #expect(tool.annotations.idempotentHint == reads.contains(tool.name), "\(tool.name)")
+            #expect(tool.annotations.idempotentHint == (tool.name != "voicememos_export"), "\(tool.name)")
             let hasVerb = ["create_", "update_", "delete_"].contains {
                 tool.name.contains($0)
             }
@@ -96,7 +97,7 @@ struct VoiceMemosToolsTests {
         #expect(!result.isError)
         #expect(result.text.contains(Fixtures.libraryPath))
         #expect(result.text.contains("present, access not tried"))
-        #expect(result.text.contains("/invented/Downloads"))
+        #expect(result.text.contains("/invented/Chosen"))
         #expect(result.text.contains(ToolError.grantSteps))
         #expect(store.opened == 0)
         #expect(result.output.objects.isEmpty)
@@ -281,7 +282,7 @@ struct VoiceMemosToolsTests {
                 TouchedObject(
                     name: "Half-asleep idea (Sat 08 Aug 2026 22:00)", identifier: "Ideas/20260808 220000.m4a"),
             ])
-        #expect(result.text.contains("/invented/Downloads/20260808 220000.m4a"))
+        #expect(result.text.contains("/invented/Chosen/20260808 220000.m4a"))
     }
 
     @Test("A repeated id is exported once")
@@ -314,7 +315,7 @@ struct VoiceMemosToolsTests {
         #expect(result.text.contains("Not found:\n  nope.m4a"))
     }
 
-    @Test("A batch where nothing is copied is an error naming every failure and the Downloads grant")
+    @Test("A batch where nothing is copied is an error naming every failure, the folder and how to choose another")
     func exportFailsWhenNothingCopied() async {
         let store = FakeRecordingStore()
         store.unexportable = ["20260807 181500.m4a"]
@@ -328,6 +329,18 @@ struct VoiceMemosToolsTests {
                 TouchedObject(name: "Shopping list (Fri 07 Aug 2026 18:15)", identifier: "20260807 181500.m4a")
             ])
         #expect(result.text.contains("Files & Folders"))
+        #expect(result.text.contains("/invented/Chosen") && result.text.contains("voicememos_choose_folder"))
+    }
+
+    @Test("With no folder chosen nothing is read or copied, and the error and the status name the tool that opens the panel")
+    func exportWithoutAFolder() async {
+        let store = FakeRecordingStore()
+        store.folders = ChosenFolders(paths: [], canWrite: true)
+        let refused = await call("voicememos_export", ["ids": .array([.string("20260807 181500.m4a")])], store: store)
+        #expect(refused.isError && refused.text == ChosenFolders.noneChosen(prefix: "voicememos"))
+        #expect(store.exported.isEmpty)
+        let status = await call("voicememos_status", store: store)
+        #expect(status.text.contains("No folder is chosen yet") && status.text.contains("voicememos_choose_folder"))
     }
 
     @Test("Export of an unknown id fails before anything is copied")
