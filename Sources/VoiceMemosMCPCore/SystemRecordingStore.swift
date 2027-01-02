@@ -7,19 +7,17 @@ public struct SystemRecordingStore: RecordingStore {
     static let groupContainer = "Library/Group Containers/group.com.apple.VoiceMemos.shared"
 
     private let home: URL
+    public let folders: ChosenFolders
 
     private var fileManager: FileManager { .default }
 
-    public init(home: URL = UserHome.url) {
+    public init(home: URL = UserHome.url, folders: ChosenFolders = .shared) {
         self.home = home
+        self.folders = folders
     }
 
     private var libraryFolder: URL {
         home.appendingPathComponent("\(Self.groupContainer)/Recordings", isDirectory: true)
-    }
-
-    public var exportFolder: URL {
-        home.appendingPathComponent("Downloads", isDirectory: true)
     }
 
 
@@ -169,11 +167,11 @@ public struct SystemRecordingStore: RecordingStore {
     }
 
 
-    public func export(_ recording: RecordingDetail) async throws -> ExportedFile {
+    public func export(_ recording: RecordingDetail, into folder: URL) async throws -> ExportedFile {
         let source = URL(fileURLWithPath: recording.path)
         let expected = try fileManager.attributesOfItem(atPath: source.path)[.size] as? NSNumber
         let destination = try copyToFreeName(
-            source, in: exportFolder, expectedBytes: expected?.intValue ?? 0)
+            source, in: folder, expectedBytes: expected?.intValue ?? 0)
         let copied = try fileManager.attributesOfItem(atPath: destination.path)
         return ExportedFile(
             recordingID: recording.id, sourcePath: recording.path,

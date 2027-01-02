@@ -26,7 +26,7 @@ final class FakeRecordingStore: RecordingStore, @unchecked Sendable {
     var fetchStalls = false
     let held = Gate()
     var scanStoppedAfter: Int?
-    var exportFolder = URL(fileURLWithPath: "/invented/Downloads", isDirectory: true)
+    var folders = ChosenFolders(paths: ["/invented/Earlier", "/invented/Chosen"], canWrite: true)
 
     private(set) var exported: [String] = []
     private(set) var opened = 0
@@ -77,7 +77,7 @@ final class FakeRecordingStore: RecordingStore, @unchecked Sendable {
         return ids.compactMap { id in recordings.first { $0.id == id } }
     }
 
-    func export(_ recording: RecordingDetail) async throws -> ExportedFile {
+    func export(_ recording: RecordingDetail, into folder: URL) async throws -> ExportedFile {
         if exportStalls { await held.wait() }
         guard !unexportable.contains(recording.id) else {
             throw ToolError.storeFailure("the fake was told this file cannot be copied")
@@ -85,7 +85,7 @@ final class FakeRecordingStore: RecordingStore, @unchecked Sendable {
         exported.append(recording.id)
         return ExportedFile(
             recordingID: recording.id, sourcePath: recording.path,
-            destinationPath: exportFolder.appendingPathComponent(recording.fileName).path,
+            destinationPath: folder.appendingPathComponent(recording.fileName).path,
             byteSize: recording.byteSize)
     }
 }

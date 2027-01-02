@@ -20,7 +20,7 @@ ARCHS="$(lipo -archs "$BINARY")"
   || { echo "!! expected arm64 only, got: $ARCHS" >&2; exit 1; }
 
 echo "==> Checking the embedded Info.plist survived linking"
-otool -P "$BINARY" | grep -q "NSDownloadsFolderUsageDescription" \
+otool -P "$BINARY" | grep -q "CFBundleIdentifier" \
   || { echo "!! Info.plist missing from $BINARY" >&2; exit 1; }
 
 echo "==> Staging bundle"
@@ -53,7 +53,7 @@ case "$FLAGS" in
   *) echo "    $FLAGS" ;;
 esac
 
-otool -P "$STAGE/server/$NAME" | grep -q "NSDownloadsFolderUsageDescription" \
+otool -P "$STAGE/server/$NAME" | grep -q "CFBundleIdentifier" \
   || { echo "!! Info.plist lost during signing" >&2; exit 1; }
 
 python3 -c "import json,sys; json.load(open('$STAGE/manifest.json'))" \

@@ -51,18 +51,17 @@ struct PackageTests {
         #expect(script.contains("NAME=\"\(VoiceMemosMCPServer.name)\""))
     }
 
-    @Test("The Info.plist asks for Downloads and for no other permission")
-    func infoPlistAsksForDownloadsOnly() throws {
+    @Test("The Info.plist asks for no permission")
+    func infoPlistAsksForNothing() throws {
         #expect(
             Set(try infoPlist().keys) == [
                 "CFBundleName", "CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion",
-                "NSDownloadsFolderUsageDescription",
             ])
     }
 
-    @Test("The Downloads usage description is present and pack.sh checks for it")
-    func usageDescriptionIsPresent() throws {
-        let key = "NSDownloadsFolderUsageDescription"
+    @Test("pack.sh checks that the Info.plist is embedded, by a key it holds")
+    func embeddedInfoPlistIsChecked() throws {
+        let key = "CFBundleIdentifier"
         #expect((try infoPlist()[key] as? String)?.isEmpty == false)
         #expect(try packScript().contains("grep -q \"\(key)\""))
     }
@@ -73,7 +72,7 @@ struct PackageTests {
             try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 
-    @Test("The sandbox reads only the Recordings folder, writes only Downloads and the log folder")
+    @Test("The sandbox reads only the Recordings folder, writes only the folders the person chooses and the log folder")
     func entitlementsAreNarrow() throws {
         let entitlements = try entitlements()
         let exception = "com.apple.security.temporary-exception.files.home-relative-path"
@@ -83,11 +82,12 @@ struct PackageTests {
                 "/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/"
             ])
         #expect(entitlements["\(exception).read-write"] as? [String] == ["/Library/Logs/codes.eneko.mcp/"])
-        #expect(entitlements["com.apple.security.files.downloads.read-write"] as? Bool == true)
+        #expect(entitlements["com.apple.security.files.user-selected.read-write"] as? Bool == true)
         #expect(
             Set(entitlements.keys) == [
                 "com.apple.security.app-sandbox",
-                "com.apple.security.files.downloads.read-write",
+                "com.apple.security.files.user-selected.read-write",
+                "com.apple.security.files.bookmarks.app-scope",
                 "\(exception).read-only", "\(exception).read-write",
             ])
     }

@@ -1,7 +1,7 @@
 import Foundation
 
 public protocol RecordingStore: Sendable {
-    var exportFolder: URL { get }
+    var folders: ChosenFolders { get }
 
     func library() -> LibraryLocation
 
@@ -11,5 +11,5 @@ public protocol RecordingStore: Sendable {
 
     func fetch(ids: [String]) async throws -> [RecordingDetail]
 
-    func export(_ recording: RecordingDetail) async throws -> ExportedFile
+    func export(_ recording: RecordingDetail, into folder: URL) async throws -> ExportedFile
 }
